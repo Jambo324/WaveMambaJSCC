@@ -1,0 +1,48 @@
+experiment:
+  name: "WITTBaseline"
+  save_dir: "./checkpoints/WITT/JNU/Rayleigh"
+  seed: 42
+  print_freq: 10
+
+data:
+  dataset: "JnuDataSet"
+  train_dir: "./data/JnuDataSet/train"
+  val_dir: "./data/JnuDataSet/valid"
+  test_dir: "./data/JnuDataSet/test"
+  crop_size: 256
+  batch_size: 4
+  val_batch_size: 1
+  workers: 4
+
+model:
+  variant: "WITT"   # choices: WITT, WITT_W/O
+  C: 192
+  patch_size: 2
+  embed_dims: [128, 192, 256, 320]
+  depths: [2, 2, 6, 2]
+  num_heads: [4, 6, 8, 10]
+  window_size: 8
+  mlp_ratio: 4.0
+  qkv_bias: true
+  patch_norm: true
+
+channel:
+  type: "rayleigh"   # choices: rayleigh, awgn
+  train_snrs: [1, 4, 7, 10, 13]
+  test_snrs: [1, 4, 7, 10, 13]
+  total_power: 1.0
+
+train:
+  epochs: 30                   
+  lr: 0.00001                   # 迁移学习学习率缩小10倍
+  weight_decay: 0.0001
+  clip_grad: 0.0
+  pretrained: "checkpoints/WITT/DIV2K/Rayleigh/WITT_rayleigh_RandSNR_C192_IMG256/model_best.pth"   
+  resume: ""                    
+  loss: "MSE"      
+  eval_metric: "PSNR"
+  save_freq: 1
+  eta_min: 1.0e-6
+
+device:
+  gpu_id: 0

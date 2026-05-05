@@ -1,0 +1,70 @@
+experiment:
+  name: "MambaJSCCBaseline"
+  save_dir: "./checkpoints/MambaJSCC/JNU/Rayleigh"
+  seed: 42
+  print_freq: 10
+
+data:
+  dataset: "JnuDataSet"
+  train_dir: "./data/JnuDataSet/train"
+  val_dir: "./data/JnuDataSet/valid"
+  test_dir: "./data/JnuDataSet/test"
+  crop_size: 256
+  batch_size: 4
+  val_batch_size: 1
+  workers: 4
+
+model:
+  type: "vssm"
+  name: "vssm_tiny"
+  drop_path_rate: 0.2
+  vssm:
+    patch_size: 2
+    in_chans: 3
+    out_chans: 192
+    depths: [2, 2, 6, 2]
+    embed_dim: [128, 192, 256, 320]
+    ssm_d_state: 16
+    ssm_ratio: 2.0
+    ssm_rank_ratio: 2.0
+    ssm_dt_rank: "auto"
+    ssm_act_layer: "silu"
+    ssm_conv: 3
+    ssm_conv_bias: true
+    ssm_drop_rate: 0.0
+    ssm_simple_init: false
+    ssm_forwardtype: "v2"
+    mlp_ratio: 4.0
+    mlp_act_layer: "gelu"
+    mlp_drop_rate: 0.0
+    patch_norm: true
+    norm_layer: "ln"
+    downsample: "v1"
+    patchembed: "v1"
+    scan: "cross"
+    pe: "no"
+    scan_number: 2
+    extent: "MLP"
+    channel_input: "conv"
+
+channel:
+  type: "rayleigh"
+  adaptive: "ssm"
+  train_snrs: [1, 4, 7, 10, 13]
+  test_snrs: [1, 4, 7, 10, 13]
+  total_power: 1.0  # 必须与现有工程信道口径保持一致
+
+train:
+  epochs: 100
+  lr: 0.0001
+  weight_decay: 0.0001
+  clip_grad: 1.0
+  resume: ""
+  loss: "MSE"
+  eval_metric: "PSNR"
+  save_freq: 1
+  eta_min: 1.0e-6
+  use_checkpoint: false
+
+device:
+  gpu_id: 1

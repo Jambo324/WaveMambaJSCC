@@ -1,0 +1,34 @@
+Modified baseline integration notes
+
+1. DeepJSCC
+- Fixed test import to use Deepbaseline.deep_jscc.
+- Fixed default config path to configs/config_deep.yaml.
+- Added default checkpoint fallback to <experiment.save_dir>/model_best.pth.
+- Unified test script behavior with project style:
+  - supports sweeping channel.test_snrs when --snr is omitted
+  - reports CBR and compression ratio
+  - optional image saving disabled by default
+  - writes to results/test_log_deepjscc.txt
+- Changed training checkpoint policy:
+  - keeps checkpoint.pth, last.pth, model_best.pth by default
+  - per-epoch checkpoint dumping disabled unless train.keep_epoch_checkpoints=true
+
+2. MambaJSCC baseline
+- Test script now supports sweeping channel.test_snrs when --snr is omitted.
+- Added CBR and compression reporting in console/logs.
+- Optional image saving now defaults to off.
+- Writes to results/test_log_mambajscc.txt.
+- Training now also keeps last.pth alongside checkpoint.pth and model_best.pth.
+
+3. WITT baseline
+- Test script now supports sweeping channel.test_snrs when --snr is omitted.
+- Added compression reporting alongside CBR.
+- Optional image saving now defaults to off.
+- Writes to results/test_log_witt.txt.
+- Training now also keeps last.pth alongside checkpoint.pth and model_best.pth.
+
+4. Config
+- Added train.keep_epoch_checkpoints=false to configs/config_deep.yaml.
+
+No model architecture changes were made in this patch; changes are limited to baseline integration,
+checkpoint hygiene, and evaluation script consistency.

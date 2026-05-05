@@ -1,0 +1,40 @@
+experiment:
+  name: DeepJSCC_AWGN_CBR_0p03125
+  save_dir: ./checkpoints/DeepJSCC/JNU/Rayleigh/DeepJSCC_AWGN_CBR_16
+  seed: 42
+
+device:
+  gpu_id: 0
+
+data:
+  train_dir: ./data/JnuDataSet/train
+  val_dir: ./data/JnuDataSet/valid
+  test_dir: ./data/JnuDataSet/test
+  crop_size: 256
+  batch_size: 16
+  workers: 4
+
+
+model:
+  cbr: 0.03125 # channel uses / source symbols
+  power: 1.0
+
+channel:
+  type: Rayleigh
+  train_snrs: [1.0, 4.0, 7.0, 10.0, 13.0]
+  test_snrs: [1.0, 4.0, 7.0, 10.0, 13.0]
+
+eval:
+  snr: 10.0
+
+train:
+  epochs: 300
+  lr: 1.0e-3
+  weight_decay: 5.0e-4
+  use_scheduler: true
+  step_size: 200
+  gamma: 0.5
+  amp: false
+  log_interval: 50
+  resume: null
+  keep_epoch_checkpoints: false

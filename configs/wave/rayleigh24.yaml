@@ -1,0 +1,150 @@
+# 说明：
+# 1. 消融实验，优先改这里，不要直接改 Python 源码；
+# 2. local / global / hybrid 等结构模式都已经支持；
+# 3. 各类开关的默认值都尽量保持和原始代码一致。
+
+experiment:
+  # 实验基础名。训练脚本会在此基础上自动附加损失、自适应、SNR 模式等标签。
+  name: Full-V2
+  # checkpoint 保存根目录。
+  save_dir: ./checkpoints/Wave_CC/JNU/Rayleigh
+  # 随机种子，影响数据裁剪、参数初始化等。
+  seed: 42
+  # 训练中每多少个 iteration 打印一次日志。
+  print_freq: 10
+
+data:
+  # 训练集目录。
+  train_dir: ./data/JnuDataSet/train
+  # 验证集目录。
+  val_dir: ./data/JnuDataSet/valid
+  # 测试集目录（test.py 会读取这里）。
+  test_dir: ./data/JnuDataSet/test
+  # 训练时随机裁剪的边长。
+  crop_size: 256
+  # 训练 batch size。
+  batch_size: 4
+  # DataLoader 的 worker 数。
+  workers: 4
+  # 验证时，为保证能被 DWT + 下采样链整除，会把 H/W 裁成这个数的倍数。
+  val_mod_crop: 8
+
+model:
+  # 总 latent 通道数（LL + HH 之和）。
+  # 注意：必须为偶数，因为信道层会按 IQ 成对打包成复数。
+  C: 24
+
+  use_split_decoder: true
+
+  # 旧字段：是否开启基于 SNR 的特征调制。
+  # 为兼容旧代码保留。若同时设置了 use_snr_feature_adapt，则以后者为准。
+  use_snr_adapt: true
+  # 新字段：是否在 encoder / bottleneck / decoder 中启用 SNR 条件调制。
+  # - true : 对应带 SNR-aware feature adaptation 的版本
+  # - false: 对应关闭特征级 SNR 自适应的版本
+  use_snr_feature_adapt: true
+
+  # 是否使用 gradient checkpoint，能省显存，但会增加一点训练时间。
+  use_grad_checkpoint: false
+  # SNR embedding 的维度。
+  snr_embed_dim: 64
+
+  # ===== 低频 LL 主干的通道数与层数 =====
+  ll_dims: [64, 128, 256]
+  ll_depths: [2, 2, 4]
+
+  # ===== 高频 LH/HL/HH 主干的总通道数与层数 =====
+  # 注意：每个 stage 的 hh_dim 必须能被 3 整除，
+  # 因为会平均分给 LH / HL / HH 三个子带。
+  hh_dims: [48, 96, 192]
+  hh_depths: [2, 2, 2]
+
+  # ===== 解码器每个 stage 的层数 =====
+  dec_ll_depths: [4, 2, 2]
+  dec_hh_depths: [2, 2, 2]
+
+  # ===== 低频 selective scan 的窗口大小 =====
+  # 0 表示不切窗，直接全图扫描；
+  # 正整数表示按 window_size x window_size 切窗后再扫描。
+  ll_window_sizes: [0, 8, 0]
+  dec_ll_window_sizes: [0, 8, 0]
+
+  # ===== 低频分支模式 =====
+  ll_stage_types: [local, hybrid, hybrid]
+  dec_ll_stage_types: [hybrid, hybrid, local]
+
+  # selective scan 的方向模式：
+  # - 4way  : 四方向各自独立 mixer
+  # - axis  : 横向共享一套、纵向共享一套
+  # - shared: 四方向共用一套 mixer
+  directional_ssm_mode: axis
+
+  # 低频局部分支里 depthwise 卷积的大核尺寸。
+  ll_local_kernel: 5
+
+  # 低频 / 解码低频 / 高频 / 解码高频 的 MLP 扩展倍率。
+  ll_mlp_ratios: [1.5, 1.5, 2.0]
+  dec_ll_mlp_ratios: [2.0, 1.5, 1.0]
+  hh_mlp_ratios: [1.0, 1.0, 1.5]
+  dec_hh_mlp_ratios: [1.5, 1.0, 1.0]
+
+  # 门控/聚合模块内部的通道压缩率，越大越省参数。
+  ll_branch_gate_reduction: 8
+  ll_directional_aggr_reduction: 8
+  hh_gate_reduction: 8
+
+  # ===== bottleneck 超参数 =====
+  bottleneck_hidden_ratio: 0.6
+  bottleneck_gate_reduction: 4
+  # base_ratio 越大，表示传输时更偏向“基础层”latent。
+  bottleneck_base_ratio: 0.75
+
+  enable_cross_stage: true
+  enable_ll_guided_hf: false   #建议关闭
+  enable_cross_band_mix: true  
+  # 是否保留 IDWT 之后的轻量 refine 头。
+  enable_idwt_refine: true
+
+channel:
+  # 信道类型：awgn / rayleigh / none
+  type: rayleigh
+  snr: 10
+  train_snrs: [1, 4, 7, 10, 13]
+  test_snrs: [1, 4, 7, 10, 13]
+
+  # 总发射功率。
+  total_power: 1.0
+  static_ll_ratio: 0.9
+  min_ll_ratio: 0.70
+  max_ll_ratio: 0.90
+  # Rayleigh 信道下的等化方式：zf / mmse
+  rayleigh_equalizer: mmse
+
+  # =====自适应功率分配=====
+  use_adaptive_power: true
+  power_allocator_use_snr: true
+  power_allocator_use_content: true
+
+train:
+  epochs: 100
+  val_every: 5
+  lr: 0.0001
+  min_lr: 0.000001
+  # AdamW 的权重衰减。
+  weight_decay: 0.00001
+  # 梯度裁剪阈值；<=0 表示不裁剪。
+  clip_grad: 5.0
+  resume: ""
+  # 是否启用 AMP 混合精度训练。
+  use_amp: true
+  # 高频辅助损失的 warmup epoch 数。训练初期先弱一点，避免不稳定。
+  hh_loss_warmup_epochs: 20
+
+  # ===== 联合频域监督权重 =====
+  loss_weights: 
+    lambda_ll: 0
+    lambda_hh: 0
+    lambda_hh_fused: 0
+
+device:
+  gpu_id: 0
